@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>おうちボード</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="おうちボード">
+<style>
+/* iPad mini 2/3 (iOS 12 Safari) 向け。flexのgap・clamp()・aspect-ratioは使わない */
+:root{--bg:#e9eee8;--ink:#1d2b2a;--sub:#566663;--line:#c3cec6;--panel:#f7f9f4;--accent:#a63c1d;--accent-ink:#fff;--sun:#d98a14;--rain:#2f6f95}
+body.night{--bg:#0b100f;--ink:#a9a294;--sub:#777267;--line:#252c2a;--panel:#111716;--accent:#b5623f;--accent-ink:#0b100f;--sun:#96712f;--rain:#56798d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{-webkit-appearance:none;background:none;border:0;padding:0;cursor:pointer}
+#app{display:flex;height:100%}
+#left{flex:1 1 58%;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:32px 24px 18px 36px}
+#right{flex:0 0 40%;width:40%;background:var(--panel);display:flex;flex-direction:column;padding:32px 24px 18px}
+#date{font-size:30px;font-weight:600}
+#clock{font-family:"Avenir Next","Helvetica Neue",sans-serif;font-weight:500;font-size:190px;line-height:1.05;letter-spacing:-6px;margin-left:-8px;font-feature-settings:"tnum";font-variant-numeric:tabular-nums;white-space:nowrap}
+#now{display:flex;align-items:center}
+#now .ic{width:88px;height:88px;flex:none;margin:0 12px 0 -6px}
+#temp{font-family:"Avenir Next","Helvetica Neue",sans-serif;font-size:72px;line-height:1;font-weight:500}
+#cond{font-size:22px;margin-top:8px}
+#mid{display:flex;align-items:center;justify-content:space-between}
+#cal{flex:none;width:273px}
+#ch{display:flex;align-items:center;justify-content:space-between;height:32px}
+#ch button{width:48px;height:32px;font-size:28px;line-height:28px;color:var(--sub)}
+#ct{font-size:18px;font-weight:600}
+#cg{display:flex;flex-wrap:wrap}
+#cg div{width:39px;height:28px;line-height:28px;text-align:center;font-size:17px;border-radius:5px}
+#cg .w{font-size:14px;height:22px;line-height:22px;color:var(--sub)}
+#cg .sat{color:var(--rain)}
+#cg .hol{color:var(--accent)}
+#cg .today{background:var(--ink);color:var(--bg);font-weight:600}
+#days{display:flex;border-top:2px solid var(--line);padding-top:14px}
+.day{flex:1;min-width:0}
+.day .n{font-size:18px;color:var(--sub)}
+.day .ic{width:50px;height:50px;display:block;margin:4px 0 4px -4px}
+.day .t{font-size:22px;line-height:1.3;font-weight:600;white-space:nowrap}
+.day .t span{color:var(--sub);font-weight:400}
+.day .p{font-size:18px;color:var(--rain);margin-top:3px}
+#stat{font-size:14px;color:var(--sub);margin-top:12px}
+#head{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+h1{font-size:26px;margin:0}
+#edit{font-size:18px;min-height:44px;padding:0 8px;color:var(--sub)}
+#list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.row{display:flex;align-items:center;width:100%;min-height:62px;text-align:left;border-bottom:1px solid var(--line);padding:8px 0}
+.box{flex:none;width:30px;height:30px;border:2px solid var(--sub);border-radius:50%;margin-right:14px}
+.txt{flex:1;min-width:0;font-size:23px;line-height:1.35;word-wrap:break-word;overflow-wrap:break-word}
+.meta{flex:none;font-size:18px;color:var(--sub);margin-left:10px}
+.done .txt{text-decoration:line-through;color:var(--sub)}
+.done .box{background:var(--sub)}
+.late .meta{color:var(--accent);font-weight:600}
+.late .box{border-color:var(--accent)}
+.del{flex:none;font-size:18px;color:var(--accent);min-height:44px;padding:0 4px 0 14px}
+.sec{font-size:18px;color:var(--sub);padding:22px 0 4px}
+.empty{font-size:20px;line-height:1.6;color:var(--sub);padding:22px 0}
+form{border-top:2px solid var(--line);padding-top:14px}
+form input,form select{-webkit-appearance:none;appearance:none;background:var(--bg);border:1px solid var(--line);border-radius:6px;height:48px;padding:0 12px;font-size:18px;margin:0;min-width:0}
+#f-text{width:100%;display:block}
+.r2{display:flex;margin-top:10px}
+#f-rep{flex:1 1 auto}
+#f-time{flex:0 0 112px;width:112px;margin:0 10px}
+#add{flex:none;background:var(--accent);color:var(--accent-ink);border-radius:6px;height:48px;padding:0 20px;font-size:18px;font-weight:600}
+#warn{font-size:16px;color:var(--accent)}
+@media (orientation:portrait){
+ #app{flex-direction:column}
+ #left{flex:0 0 auto;padding:32px 36px 20px}
+ #right{flex:1 1 0;width:auto;min-height:0;padding:18px 36px}
+ #clock{font-size:150px}
+ #mid{margin:4px 0 14px}
+ #cal{width:343px}
+ #cg div{width:49px}
+ form{display:flex}
+ #f-text{flex:1 1 0;width:auto;margin-right:10px}
+ .r2{margin-top:0}
+}
+@media (orientation:landscape) and (max-height:690px){
+ #left,#right{padding-top:18px;padding-bottom:12px}
+ #clock{font-size:165px}
+ #ch{height:28px}
+ #cg div{height:25px;line-height:25px}
+ #cg .w{height:20px;line-height:20px}
+ #temp{font-size:60px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="left">
+  <div><div id="date"></div><div id="clock"></div></div>
+  <div id="mid"><div id="now"></div><div id="cal"><div id="ch"><button id="cp" type="button" aria-label="前の月">‹</button><div id="ct"></div><button id="cn" type="button" aria-label="次の月">›</button></div><div id="cg"></div></div></div>
+  <div><div id="days"></div><div id="stat">天気を読み込んでいます</div></div>
+ </div>
+ <div id="right">
+  <div id="head"><h1>今日のリマインダー</h1><button id="edit" type="button">編集</button></div>
+  <div id="list"></div>
+  <div id="warn"></div>
+  <form id="form">
+   <input id="f-text" type="text" placeholder="追加する内容" aria-label="追加する内容" autocomplete="off">
+   <div class="r2">
+    <select id="f-rep" aria-label="くり返し">
+     <option value="once">1回だけ</option><option value="daily">毎日</option>
+     <option value="1">毎週 月曜</option><option value="2">毎週 火曜</option><option value="3">毎週 水曜</option>
+     <option value="4">毎週 木曜</option><option value="5">毎週 金曜</option><option value="6">毎週 土曜</option><option value="0">毎週 日曜</option>
+    </select>
+    <input id="f-time" type="time" aria-label="時刻（なしでも可）">
+    <button id="add" type="submit">追加</button>
+   </div>
+  </form>
+ </div>
+</div>
+<script>
+(function(){
+'use strict';
+/* ===== 設定：ここだけ変えればOK ===== */
+var PLACE='仙台', LAT=38.2682, LON=140.8694;
+var NIGHT_FROM=21, NIGHT_TO=6;   /* 21時〜6時は暗い表示 */
+/* =================================== */
+var W='日月火水木金土', $=function(i){return document.getElementById(i);};
+function p2(n){return (n<10?'0':'')+n;}
+function key(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());}
+function load(k,def){try{var v=JSON.parse(localStorage.getItem(k));return v===null?def:v;}catch(e){return def;}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}
+function el(t,c,s){var e=document.createElement(t);if(c)e.className=c;if(s!==undefined)e.textContent=s;return e;}
+
+/* 天気アイコン */
+var CL='<path d="M18 46a11 11 0 0 1 1-22 15 15 0 0 1 28-2 12 12 0 0 1 1 24z" fill="var(--sub)"/>';
+function sun(x,y,r){var s='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="var(--sun)"/>',i,a;
+ for(i=0;i<8;i++){a=i*Math.PI/4;s+='<line x1="'+(x+Math.cos(a)*r*1.4)+'" y1="'+(y+Math.sin(a)*r*1.4)+'" x2="'+(x+Math.cos(a)*r*1.85)+'" y2="'+(y+Math.sin(a)*r*1.85)+'" stroke="var(--sun)" stroke-width="3.5" stroke-linecap="round"/>';}
+ return s;}
+var DR='<path d="M22 51l-3 8M34 51l-3 8M46 51l-3 8" stroke="var(--rain)" stroke-width="4" stroke-linecap="round"/>';
+var SN='<g fill="var(--rain)"><circle cx="20" cy="54" r="3"/><circle cx="32" cy="59" r="3"/><circle cx="44" cy="54" r="3"/></g>';
+var TH='<path d="M35 44l-9 11h7l-3 9 10-12h-7z" fill="var(--sun)"/>';
+var FG='<path d="M14 53h36M20 60h28" stroke="var(--sub)" stroke-width="4" stroke-linecap="round"/>';
+var MOON='<path d="M40 10a23 23 0 1 0 15 34A19 19 0 0 1 40 10z" fill="var(--sun)"/>';
+function wx(c,dark){
+ var n,s;
+ if(c===0){n='快晴';s=dark?MOON:sun(32,32,14);}
+ else if(c===1){n='晴れ';s=dark?MOON:sun(32,32,14);}
+ else if(c===2){n='晴れ時々くもり';s=(dark?'':sun(44,20,10))+CL;}
+ else if(c===3){n='くもり';s=CL;}
+ else if(c===45||c===48){n='霧';s=CL+FG;}
+ else if(c>=51&&c<=57){n='霧雨';s=CL+DR;}
+ else if(c>=61&&c<=67){n=c===65?'強い雨':'雨';s=CL+DR;}
+ else if(c>=71&&c<=77){n=c===75?'大雪':'雪';s=CL+SN;}
+ else if(c>=80&&c<=82){n='にわか雨';s=CL+DR;}
+ else if(c===85||c===86){n='にわか雪';s=CL+SN;}
+ else if(c>=95){n='雷雨';s=CL+TH;}
+ else{n='―';s=CL;}
+ return {n:n,s:'<svg class="ic" viewBox="0 0 64 64" aria-hidden="true">'+s+'</svg>'};
+}
+function num(v){return typeof v==='number'?String(Math.round(v)):'–';}
+var cache=load('wx',null), failed=false, busy=false, lastTry=0;
+function drawWeather(){
+ if(!cache||!cache.d){$('stat').textContent=failed?'天気を取得できません。Wi-Fiを確認してください（5分ごとに再試行）':'天気を読み込んでいます';return;}
+ var d=cache.d,at=new Date(cache.t),today=key(new Date()),c=d.current,w=wx(c.weather_code,c.is_day===0);
+ $('now').innerHTML=w.s+'<div><div id="temp">'+num(c.temperature_2m)+'°</div><div id="cond">'+w.n+'</div></div>';
+ var box=$('days'),i,shown=0;box.innerHTML='';
+ for(i=0;i<d.daily.time.length&&shown<7;i++){
+  var t=d.daily.time[i];if(t<today)continue;
+  var a=t.split('-'),dt=new Date(+a[0],a[1]-1,+a[2]),e=el('div','day');
+  e.innerHTML='<div class="n">'+(t===today?'今日':dt.getDate()+' '+W.charAt(dt.getDay()))+'</div>'+wx(d.daily.weather_code[i],false).s+
+   '<div class="t">'+num(d.daily.temperature_2m_max[i])+'°</div><div class="t"><span>'+num(d.daily.temperature_2m_min[i])+'°</span></div>'+
+   '<div class="p">'+num(d.daily.precipitation_probability_max[i])+'%</div>';
+  box.appendChild(e);shown++;
+ }
+ $('stat').textContent=PLACE+'　'+(failed?'更新できていません。最終更新 ':'更新 ')+(key(at)===today?'':(at.getMonth()+1)+'/'+at.getDate()+' ')+at.getHours()+':'+p2(at.getMinutes())+'　青字は降水確率　Open-Meteo.com';
+}
+function fetchWeather(){
+ if(busy)return;busy=true;lastTry=Date.now();
+ var x=new XMLHttpRequest();
+ x.open('GET','https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=8');
+ x.timeout=20000;
+ x.onloadend=function(){
+  busy=false;var d=null;
+  try{if(x.status===200)d=JSON.parse(x.responseText);}catch(e){}
+  if(d&&d.current&&d.daily){failed=false;cache={t:Date.now(),d:d};save('wx',cache);}else failed=true;
+  drawWeather();
+ };
+ x.send();
+}
+
+/* カレンダー（祝日は現行の祝日法から計算） */
+var hcache={};
+function holidays(y){
+ if(hcache[y])return hcache[y];
+ var h={},k,d,e;
+ function add(m,d){h[key(new Date(y,m-1,d))]=1;}
+ function mon(m,n){add(m,1+(8-new Date(y,m-1,1).getDay())%7+(n-1)*7);}
+ add(1,1);mon(1,2);add(2,11);add(2,23);
+ add(3,Math.floor(20.8431+0.242194*(y-1980)-Math.floor((y-1980)/4)));
+ add(4,29);add(5,3);add(5,4);add(5,5);mon(7,3);add(8,11);mon(9,3);
+ add(9,Math.floor(23.2488+0.242194*(y-1980)-Math.floor((y-1980)/4)));
+ mon(10,2);add(11,3);add(11,23);
+ var base=Object.keys(h);
+ /* 祝日にはさまれた平日 */
+ base.forEach(function(k){d=k.split('-');e=new Date(+d[0],d[1]-1,+d[2]+2);var m=new Date(+d[0],d[1]-1,+d[2]+1);
+  if(base.indexOf(key(e))>=0&&m.getDay()!==0)h[key(m)]=1;});
+ /* 振替休日 */
+ base.forEach(function(k){d=k.split('-');e=new Date(+d[0],d[1]-1,+d[2]);
+  if(e.getDay()===0){do{e.setDate(e.getDate()+1);}while(base.indexOf(key(e))>=0);h[key(e)]=1;}});
+ return hcache[y]=h;
+}
+var calOff=0,calAt=0;
+function drawCal(){
+ var n=new Date(),f=new Date(n.getFullYear(),n.getMonth()+calOff,1),y=f.getFullYear(),m=f.getMonth(),h=holidays(y),g=$('cg'),i,c,k,wd;
+ $('ct').textContent=y+'年'+(m+1)+'月';g.innerHTML='';
+ for(i=0;i<7;i++)g.appendChild(el('div','w'+(i===0?' hol':i===6?' sat':''),W.charAt(i)));
+ for(i=0;i<f.getDay();i++)g.appendChild(el('div'));
+ var last=new Date(y,m+1,0).getDate();
+ for(i=1;i<=last;i++){
+  k=key(new Date(y,m,i));wd=(f.getDay()+i-1)%7;
+  c=k===key(n)?'today':(wd===0||h[k])?'hol':wd===6?'sat':'';
+  g.appendChild(el('div',c,String(i)));
+ }
+}
+$('cp').onclick=function(){calOff--;calAt=Date.now();drawCal();};
+$('cn').onclick=function(){calOff++;calAt=Date.now();drawCal();};
+
+/* リマインダー（このiPadの中だけに保存） */
+var items=load('todo',[]), editing=false;
+if(!Array.isArray(items))items=[];
+function store(){$('warn').textContent=save('todo',items)?'':'保存できませんでした。プライベートブラウズを切ってください';}
+function repName(r){return r==='once'?'1回':r==='daily'?'毎日':'毎週'+W.charAt(+r);}
+function byTime(a,b){var x=a.time||'99',y=b.time||'99';return x<y?-1:x>y?1:a.id-b.id;}
+function drawList(){
+ var n=new Date(),today=key(n),hm=p2(n.getHours())+':'+p2(n.getMinutes()),L=$('list'),top=L.scrollTop;
+ var tm=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1).getDay();
+ var kept=items.filter(function(i){return !(i.rep==='once'&&i.done&&i.done<today);});
+ if(kept.length!==items.length){items=kept;store();}
+ L.innerHTML='';$('edit').textContent=editing?'完了':'編集';
+ $('head').firstChild.textContent=editing?'すべてのリマインダー':'今日のリマインダー';
+ var all=items.slice().sort(byTime);
+ if(editing){
+  all.forEach(function(i){
+   var r=el('div','row');r.appendChild(el('div','txt',i.text));
+   r.appendChild(el('div','meta',repName(i.rep)+(i.time?' '+i.time:'')));
+   var b=el('button','del','削除');b.type='button';
+   b.onclick=function(){items=items.filter(function(j){return j.id!==i.id;});store();drawList();};
+   r.appendChild(b);L.appendChild(r);
+  });
+  if(!all.length)L.appendChild(el('div','empty','登録はありません。'));
+  L.scrollTop=top;return;
+ }
+ var now=all.filter(function(i){return i.rep==='once'||i.rep==='daily'||+i.rep===n.getDay();});
+ now.sort(function(a,b){return (a.done===today?1:0)-(b.done===today?1:0)||byTime(a,b);});
+ now.forEach(function(i){
+  var done=i.done===today,late=!done&&i.time&&(i.time<=hm||(i.rep==='once'&&i.made<today));
+  var r=el('button','row'+(done?' done':'')+(late?' late':''));r.type='button';
+  r.setAttribute('aria-pressed',done?'true':'false');
+  r.appendChild(el('span','box'));r.appendChild(el('span','txt',i.text));
+  if(i.time)r.appendChild(el('span','meta',i.time));
+  r.onclick=function(){i.done=i.done===key(new Date())?'':key(new Date());store();drawList();};
+  L.appendChild(r);
+ });
+ if(!now.length)L.appendChild(el('div','empty','今日の予定はありません。下の欄から追加できます。'));
+ var next=all.filter(function(i){return i.rep!=='once'&&i.rep!=='daily'&&+i.rep===tm;});
+ if(next.length){
+  L.appendChild(el('div','sec','明日'));
+  next.forEach(function(i){var r=el('div','row');r.appendChild(el('div','txt',i.text));if(i.time)r.appendChild(el('div','meta',i.time));L.appendChild(r);});
+ }
+ L.scrollTop=top;
+}
+$('edit').onclick=function(){editing=!editing;drawList();};
+$('form').onsubmit=function(e){
+ e.preventDefault();var s=$('f-text').value.trim();if(!s){$('f-text').focus();return;}
+ items.push({id:Date.now(),text:s,rep:$('f-rep').value,time:$('f-time').value,done:'',made:key(new Date())});
+ $('f-text').value='';$('f-time').value='';$('f-rep').value='once';$('f-text').blur();store();drawList();
+};
+/* iOS 12: キーボードを閉じた後に画面がずれたままになるのを戻す */
+document.addEventListener('focusout',function(){setTimeout(function(){window.scrollTo(0,0);},100);});
+
+var lastMin='',lastDay='';
+function tick(){
+ var n=new Date(),m=n.getHours()+':'+p2(n.getMinutes()),d=key(n);
+ if(m!==lastMin){
+  lastMin=m;$('clock').textContent=m;
+  $('date').textContent=(n.getMonth()+1)+'月'+n.getDate()+'日（'+W.charAt(n.getDay())+'）';
+  var h=n.getHours();document.body.className=(NIGHT_FROM>NIGHT_TO?(h>=NIGHT_FROM||h<NIGHT_TO):(h>=NIGHT_FROM&&h<NIGHT_TO))?'night':'';
+  if(!editing)drawList();
+ }
+ if(d!==lastDay){if(lastDay)lastTry=0;lastDay=d;calOff=0;drawCal();drawWeather();}
+ if(calOff&&Date.now()-calAt>60000){calOff=0;drawCal();}
+ if(Date.now()-lastTry>(failed?5:30)*60000)fetchWeather();
+}
+tick();setInterval(tick,1000);
+})();
+</script>
+</body>
+</html>
