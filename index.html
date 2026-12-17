@@ -25,13 +25,23 @@ button{-webkit-appearance:none;background:none;border:0;padding:0;cursor:pointer
 #now .ic{width:88px;height:88px;flex:none;margin:0 12px 0 -6px}
 #temp{font-family:"Avenir Next","Helvetica Neue",sans-serif;font-size:72px;line-height:1;font-weight:500}
 #cond{font-size:22px;margin-top:8px}
-#mid{display:flex;align-items:center;justify-content:space-between}
-#cal{flex:none;width:273px}
+#body{flex:1;min-height:0;display:flex;flex-direction:column}
+#todo{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+#cal{flex:none;width:100%;padding-bottom:10px;margin-bottom:8px;border-bottom:2px solid var(--line)}
+#hours{display:flex;border-top:2px solid var(--line);padding-top:8px}
+.h{flex:1 1 0;min-width:0;text-align:center;padding:3px 0;border-radius:6px}
+.h .n{font-size:15px;color:var(--sub)}
+.h .ic{width:34px;height:34px;display:block;margin:2px auto}
+.h .t{font-size:18px;font-weight:600;line-height:1.25}
+.h .p{font-size:14px;color:var(--rain)}
+.h.past{opacity:.4}
+.h.cur{background:var(--panel)}
+.h.cur .n{color:var(--ink);font-weight:600}
 #ch{display:flex;align-items:center;justify-content:space-between;height:32px}
 #ch button{width:48px;height:32px;font-size:28px;line-height:28px;color:var(--sub)}
 #ct{font-size:18px;font-weight:600}
 #cg{display:flex;flex-wrap:wrap}
-#cg div{width:39px;height:28px;line-height:28px;text-align:center;font-size:17px;border-radius:5px}
+#cg div{width:14.28%;height:28px;line-height:28px;text-align:center;font-size:17px;border-radius:5px}
 #cg .w{font-size:14px;height:22px;line-height:22px;color:var(--sub)}
 #cg .sat{color:var(--rain)}
 #cg .hol{color:var(--accent)}
@@ -67,14 +77,22 @@ form input,form select{-webkit-appearance:none;appearance:none;background:var(--
 #f-time{flex:0 0 112px;width:112px;margin:0 10px}
 #add{flex:none;background:var(--accent);color:var(--accent-ink);border-radius:6px;height:48px;padding:0 20px;font-size:18px;font-weight:600}
 #warn{font-size:16px;color:var(--accent)}
+@media (orientation:landscape){
+ #now>div{display:flex;align-items:baseline}
+ #now #cond{margin:0 0 0 18px;font-size:24px}
+ #now .ic{width:80px;height:80px}
+}
 @media (orientation:portrait){
  #app{flex-direction:column}
- #left{flex:0 0 auto;padding:32px 36px 20px}
+ #left{flex:0 0 auto;padding:28px 36px 14px}
+ #top{display:flex;align-items:center;justify-content:space-between}
+ #hours{margin:8px 0 12px}
+ #body{flex-direction:row}
  #right{flex:1 1 0;width:auto;min-height:0;padding:18px 36px}
  #clock{font-size:150px}
- #mid{margin:4px 0 14px}
- #cal{width:343px}
- #cg div{width:49px}
+ #cal{width:280px;margin:0 26px 0 0;border:0;padding:0}
+ #cg div{height:25px;line-height:25px}
+ #cg .w{height:20px;line-height:20px}
  form{display:flex}
  #f-text{flex:1 1 0;width:auto;margin-right:10px}
  .r2{margin-top:0}
@@ -82,6 +100,7 @@ form input,form select{-webkit-appearance:none;appearance:none;background:var(--
 @media (orientation:landscape) and (max-height:690px){
  #left,#right{padding-top:18px;padding-bottom:12px}
  #clock{font-size:165px}
+ #now .ic{width:68px;height:68px}
  #ch{height:28px}
  #cg div{height:25px;line-height:25px}
  #cg .w{height:20px;line-height:20px}
@@ -92,14 +111,16 @@ form input,form select{-webkit-appearance:none;appearance:none;background:var(--
 <body>
 <div id="app">
  <div id="left">
-  <div><div id="date"></div><div id="clock"></div></div>
-  <div id="mid"><div id="now"></div><div id="cal"><div id="ch"><button id="cp" type="button" aria-label="前の月">‹</button><div id="ct"></div><button id="cn" type="button" aria-label="次の月">›</button></div><div id="cg"></div></div></div>
+  <div id="top"><div><div id="date"></div><div id="clock"></div></div><div id="now"></div></div>
+  <div id="hours"></div>
   <div><div id="days"></div><div id="stat">天気を読み込んでいます</div></div>
  </div>
  <div id="right">
+  <div id="body"><div id="cal"><div id="ch"><button id="cp" type="button" aria-label="前の月">‹</button><div id="ct"></div><button id="cn" type="button" aria-label="次の月">›</button></div><div id="cg"></div></div><div id="todo">
   <div id="head"><h1>今日のリマインダー</h1><button id="edit" type="button">編集</button></div>
   <div id="list"></div>
   <div id="warn"></div>
+  </div></div>
   <form id="form">
    <input id="f-text" type="text" placeholder="追加する内容" aria-label="追加する内容" autocomplete="off">
    <div class="r2">
@@ -156,7 +177,22 @@ function wx(c,dark){
 }
 function num(v){return typeof v==='number'?String(Math.round(v)):'–';}
 var cache=load('wx',null), failed=false, busy=false, lastTry=0;
+/* 今日の0〜24時を2時間ごとに。天気は2時間のうち悪いほう、降水確率は高いほう */
+function drawHours(){
+ var b=$('hours'),q=cache&&cache.d&&cache.d.hourly,n=new Date(),s,h,e,w,pr;b.innerHTML='';
+ if(!q||!q.time)return;
+ s=q.time.indexOf(key(n)+'T00:00');if(s<0)return;
+ for(h=0;h<24;h+=2){
+  w=wx(Math.max(q.weather_code[s+h],q.weather_code[s+h+1]),q.is_day[s+h]===0);
+  /* APIの降水確率は「直前1時間」の値なので1時間ずらす */
+  pr=[q.precipitation_probability[s+h+1],q.precipitation_probability[s+h+2]].filter(function(v){return typeof v==='number';});
+  e=el('div','h'+(h+2<=n.getHours()?' past':h<=n.getHours()?' cur':''));
+  e.innerHTML='<div class="n">'+h+'時</div>'+w.s+'<div class="t">'+num(q.temperature_2m[s+h])+'°</div><div class="p">'+(pr.length?Math.max.apply(null,pr):'–')+'%</div>';
+  b.appendChild(e);
+ }
+}
 function drawWeather(){
+ drawHours();
  if(!cache||!cache.d){$('stat').textContent=failed?'天気を取得できません。Wi-Fiを確認してください（5分ごとに再試行）':'天気を読み込んでいます';return;}
  var d=cache.d,at=new Date(cache.t),today=key(new Date()),c=d.current,w=wx(c.weather_code,c.is_day===0);
  $('now').innerHTML=w.s+'<div><div id="temp">'+num(c.temperature_2m)+'°</div><div id="cond">'+w.n+'</div></div>';
@@ -174,7 +210,7 @@ function drawWeather(){
 function fetchWeather(){
  if(busy)return;busy=true;lastTry=Date.now();
  var x=new XMLHttpRequest();
- x.open('GET','https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=8');
+ x.open('GET','https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&hourly=temperature_2m,weather_code,precipitation_probability,is_day&timezone=Asia%2FTokyo&forecast_days=8');
  x.timeout=20000;
  x.onloadend=function(){
   busy=false;var d=null;
@@ -275,13 +311,13 @@ $('form').onsubmit=function(e){
 /* iOS 12: キーボードを閉じた後に画面がずれたままになるのを戻す */
 document.addEventListener('focusout',function(){setTimeout(function(){window.scrollTo(0,0);},100);});
 
-var lastMin='',lastDay='';
+var lastHour=-1,lastMin='',lastDay='';
 function tick(){
  var n=new Date(),m=n.getHours()+':'+p2(n.getMinutes()),d=key(n);
  if(m!==lastMin){
   lastMin=m;$('clock').textContent=m;
   $('date').textContent=(n.getMonth()+1)+'月'+n.getDate()+'日（'+W.charAt(n.getDay())+'）';
-  var h=n.getHours();document.body.className=(NIGHT_FROM>NIGHT_TO?(h>=NIGHT_FROM||h<NIGHT_TO):(h>=NIGHT_FROM&&h<NIGHT_TO))?'night':'';
+  var h=n.getHours();if(h!==lastHour){lastHour=h;drawHours();}document.body.className=(NIGHT_FROM>NIGHT_TO?(h>=NIGHT_FROM||h<NIGHT_TO):(h>=NIGHT_FROM&&h<NIGHT_TO))?'night':'';
   if(!editing)drawList();
  }
  if(d!==lastDay){if(lastDay)lastTry=0;lastDay=d;calOff=0;drawCal();drawWeather();}
